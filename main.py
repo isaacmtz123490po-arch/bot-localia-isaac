@@ -21,6 +21,10 @@ def setup_logging(log_file: str, level_name: str = "INFO") -> None:
             logging.StreamHandler(),
         ],
     )
+    # httpx registra la URL completa de las peticiones, que contiene el token de Telegram.
+    # Desactivar esos logs evita guardar credenciales en consola y logs del bot.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
 def main() -> None:
