@@ -211,13 +211,20 @@ class TelegramBotApp:
 
         self.db.add_message(user_id, "user", user_text, input_type=input_type)
 
-        raw_reply = await asyncio.to_thread(
-            self.llm.generate_chat_response,
-            self.config["llm"]["system_prompt"],
-            history,
-            user_text,
-            learned_facts,
-        )
+        try:
+            raw_reply = await asyncio.to_thread(
+                self.llm.generate_chat_response,
+                self.config["llm"]["system_prompt"],
+                history,
+                user_text,
+                learned_facts,
+            )
+        except Exception:
+            logger.exception("Falló la generación local para el usuario %s", user_id)
+            await update.message.reply_text(
+                "No pude generar la respuesta. Revisa si el modelo local sigue activo e inténtalo de nuevo."
+            )
+            return
 
         decision_res = self.decision.process_llm_output(raw_reply, user_id)
 

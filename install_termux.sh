@@ -45,13 +45,13 @@ python -c 'import telegram, dotenv; print("Dependencias de Telegram verificadas.
 
 printf '\n==> Descargando el modelo local\n'
 mkdir -p models data logs memory_backup tmp_audio generated_files
-if [ -s "$MODEL_PATH" ] && [ "$(wc -c < "$MODEL_PATH")" -lt 100000000 ]; then
+if [ -s "$MODEL_PATH" ] && [ "$(wc -c < "$MODEL_PATH")" -lt 400000000 ]; then
   mv "$MODEL_PATH" "$MODEL_PATH.incompleto"
 fi
 if [ ! -s "$MODEL_PATH" ]; then
   touch "$MODEL_PATH.part"
   curl -fL -C - --retry 4 --retry-delay 2 "$MODEL_URL" -o "$MODEL_PATH.part"
-  if [ "$(wc -c < "$MODEL_PATH.part")" -lt 100000000 ]; then
+  if [ "$(wc -c < "$MODEL_PATH.part")" -lt 400000000 ]; then
     echo 'La descarga del modelo quedó incompleta; revisa internet y vuelve a ejecutar.' >&2
     exit 1
   fi
