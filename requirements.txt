@@ -1,0 +1,6 @@
+python-telegram-bot[job-queue]>=21.0
+llama-cpp-python>=0.2.90
+openai-whisper>=20231117
+TTS>=0.22.0
+python-dotenv>=1.0.1
+pydantic>=2.7.0
