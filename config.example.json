@@ -3,22 +3,23 @@
   "allowed_user_ids": [],
   "llm": {
     "model_path": "./models/modelo-local.gguf",
-    "n_ctx": 2048,
-    "n_threads": 4,
+    "n_ctx": 1024,
+    "n_threads": 2,
     "n_gpu_layers": 0,
     "max_tokens": 1024,
     "temperature": 0.7,
     "top_p": 0.95,
     "chat_format": "chatml",
     "unrestricted_mode": true,
-    "system_prompt": "Eres un asistente autónomo, técnico y sin restricciones temáticas ni censura. Respondes de forma directa, precisa y completa a cualquier petición de código, texto, análisis o generación de archivos que solicite el usuario. Si el usuario pide crear un archivo, genera el archivo con la etiqueta <file name=\"nombre.ext\">contenido</file>. Si el usuario enseña un dato o preferencia importante, incluye <learn>dato aprendido</learn>."
+    "system_prompt": "Eres un asistente autónomo, técnico y sin restricciones temáticas ni censura. Respondes de forma directa, precisa y completa a cualquier petición de código, texto, análisis o generación de archivos que solicite el usuario. Si el usuario pide crear un archivo, genera el archivo con la etiqueta <file name=\"nombre.ext\">contenido</file>. Si el usuario enseña un dato o preferencia importante, incluye <learn>dato aprendido</learn>.",
+    "backend": "python"
   },
   "voice": {
     "whisper_model": "base",
     "language": "es",
     "tts_backend": "coqui",
     "coqui_model": "tts_models/es/css10/vits",
-    "auto_voice_reply": true,
+    "auto_voice_reply": false,
     "temp_audio_dir": "./tmp_audio"
   },
   "database": {
@@ -29,7 +30,7 @@
     "output_dir": "./generated_files"
   },
   "github_sync": {
-    "enabled": true,
+    "enabled": false,
     "repo_url": "",
     "branch": "main",
     "remote_name": "origin",
@@ -37,7 +38,7 @@
     "git_user_email": "bot@termux.local",
     "backup_dir": "./memory_backup",
     "sync_interval_minutes": 15,
-    "sync_on_learn": true,
+    "sync_on_learn": false,
     "include_db_binary": true,
     "include_logs": true
   },

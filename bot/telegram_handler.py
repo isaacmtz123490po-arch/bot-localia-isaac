@@ -43,7 +43,8 @@ class TelegramBotApp:
         self.allowed_ids: List[int] = config.get("allowed_user_ids", [])
 
     def _is_authorized(self, user_id: int) -> bool:
-        return not self.allowed_ids or user_id in self.allowed_ids
+        # Una lista vacía nunca debe abrir el bot públicamente.
+        return bool(self.allowed_ids) and user_id in self.allowed_ids
 
     async def _register_user(self, update: Update) -> int:
         user = update.effective_user
@@ -168,7 +169,15 @@ class TelegramBotApp:
         await tg_file.download_to_drive(str(local_ogg))
 
         try:
-            transcript = await asyncio.to_thread(self.voice.transcribe_audio, str(local_ogg))
+            try:
+                transcript = await asyncio.to_thread(self.voice.transcribe_audio, str(local_ogg))
+            except Exception:
+                logger.exception("No se pudo transcribir audio en este Termux")
+                await update.message.reply_text(
+                    "La transcripción de notas de voz no está instalada en este dispositivo. "
+                    "Por ahora, envíame un mensaje de texto."
+                )
+                return
         finally:
             if local_ogg.exists():
                 local_ogg.unlink()

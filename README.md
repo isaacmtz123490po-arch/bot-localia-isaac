@@ -1,55 +1,48 @@
-# Bot Local de Telegram para Termux (IA Offline + Voz + Persistencia en GitHub)
+# Bot local para Telegram (Termux / Android)
 
-Bot de Telegram autónomo, modular y privado diseñado para ejecutarse localmente en **Termux** (Android) sin depender de APIs de IA externas.
+Bot personal de Telegram con generación local mediante modelos GGUF. El proyecto guarda historial y aprendizajes en SQLite local. La sincronización con GitHub viene desactivada para no publicar conversaciones por accidente.
 
-## Características
-- **LLM local sin restricciones:** Inferencia offline con `llama-cpp-python` (modelos `.gguf` cuantizados).
-- **Voz a Texto (STT) local:** Transcripción automática de notas de voz con `openai-whisper`.
-- **Texto a Voz (TTS) local:** Generación de respuestas habladas con **Coqui TTS** (con respaldo automático a `espeak-ng`).
-- **Motor de decisión y archivos dinámicos:** Genera archivos de código o texto y los envía directamente por Telegram.
-- **Memoria persistente en SQLite + Respaldo automático en GitHub:** Guarda todo lo aprendido, el historial de conversaciones, los logs y el estado de la base de datos SQLite en `memory_backup/` y `data/bot_memory.db`, sincronizándolos automáticamente con tu repositorio de GitHub.
+## Instalación recomendada en Termux
 
-## Estructura del Proyecto
-- `main.py`: Punto de entrada y configuración de logging.
-- `bot/config.py`: Carga de `config.json` y variables seguras en `.env`.
-- `bot/database.py`: Persistencia local en SQLite y exportación segura de snapshots.
-- `bot/llm_engine.py`: Motor `llama-cpp-python` con inyección de aprendizajes previos.
-- `bot/decision_engine.py`: Detección de aprendizajes (`<learn>`) y generación de archivos (`<file>`).
-- `bot/voice_processor.py`: Pipeline local Whisper + Coqui TTS / `espeak-ng` + `ffmpeg`.
-- `bot/github_sync.py`: Exportación de JSON/Markdown/SQLite/logs y sincronización automática con `git push`.
-- `bot/telegram_handler.py`: Manejador de comandos, mensajes, notas de voz y sincronización programada.
-- `install_termux.sh`: Instalador de dependencias y compilación en Termux.
+Usa una versión actual de Termux instalada desde F-Droid o GitHub. Se requiere Android/Termux de 64 bits (`aarch64`) y espacio libre para Python, el motor y un modelo GGUF de unos 491 MB. La velocidad y memoria disponibles dependen del teléfono.
 
-## Instalación rápida en Termux
-1. Descomprime el proyecto y entra a la carpeta:
-   ```bash
-   chmod +x install_termux.sh
-   ./install_termux.sh
-   ```
-2. Descarga un modelo `.gguf` compatible (ej. Qwen2.5 o Llama-3 cuantizado Q4_K_M) y colócalo en `models/modelo-local.gguf`.
-3. Configura tus credenciales en `.env`:
-   ```env
-   TELEGRAM_TOKEN=tu_token_de_botfather
-   GITHUB_TOKEN=ghp_tu_personal_access_token
-   GITHUB_REPO_URL=https://github.com/tu-usuario/tu-repositorio.git
-   GITHUB_BRANCH=main
-   ```
-4. Ejecuta el bot:
-   ```bash
-   source venv/bin/activate
-   python main.py
-   ```
-
-## Subir el repositorio por primera vez a GitHub
 ```bash
-git remote add origin https://github.com/tu-usuario/tu-repositorio.git
-git push -u origin main
+pkg update -y && pkg upgrade -y
+pkg install -y git curl
+cd "$HOME"
+git clone https://github.com/isaacmtz123490po-arch/bot-localia-isaac.git Isaac
+cd Isaac
+bash install_termux.sh
 ```
 
-## Comandos de Telegram
-- `/learn <dato>`: Guarda un dato o regla permanentemente y sincroniza con GitHub.
-- `/memory`: Muestra los aprendizajes almacenados.
-- `/file <nombre.ext> <instrucción>`: Crea un archivo y lo envía al chat.
-- `/voice on|off`: Activa o desactiva respuestas en nota de voz.
-- `/sync`: Fuerza una copia de seguridad inmediata (aprendizajes, historial, logs y BD) a GitHub.
-- `/reset`: Limpia el historial reciente sin borrar lo aprendido.
+El instalador:
+- instala `llama-cpp` desde los paquetes de Termux (no compila `llama-cpp-python` ni NumPy con pip);
+- descarga el modelo GGUF y permite reanudar la descarga;
+- pide tu ID numérico de Telegram y el token de BotFather con entrada oculta;
+- guarda las credenciales en `.env`, fuera del seguimiento de Git;
+- crea `config.json` local con acceso limitado a ese ID;
+- deja desactivadas las copias/sincronizaciones a GitHub;
+- inicia el bot al terminar.
+
+No subas `.env`, `config.json`, la base de datos, registros ni respaldos a un repositorio público. Si escribiste un token en un archivo público o lo compartiste, revócalo con BotFather y genera otro.
+
+## Arranque posterior
+
+```bash
+cd "$HOME/bot-localia-isaac"
+source venv/bin/activate
+python main.py
+```
+
+En Telegram abre el bot, envíale `/start` y luego mensajes de texto. El bot debe permanecer ejecutándose en Termux; Android puede detener procesos en segundo plano según sus ajustes de batería.
+
+## Limitaciones actuales
+
+- El instalador de Termux configura conversación de texto. Whisper para transcribir audios y Coqui TTS no se instalan automáticamente porque sus dependencias nativas pueden fallar en Android.
+- La respuesta se genera localmente, sin cargo por llamada a una API de IA, pero usa CPU, memoria, batería y datos para Telegram/descargas.
+- Si `llama-server` no arranca, revisa `logs/llama-server.log`.
+- `/sync` no subirá datos mientras `github_sync.enabled` siga desactivado.
+
+## Instalación fuera de Termux
+
+El backend Python requiere `llama-cpp-python` compatible con el sistema y sus herramientas de compilación. Instala las dependencias de `requirements.txt`, ajusta `config.json` a tu entorno y define `llm.backend` como `python`. En Termux usa el instalador anterior.

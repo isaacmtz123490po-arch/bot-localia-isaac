@@ -1,0 +1,17 @@
+# Secrets and per-device config
+.env
+config.json
+
+# Local model/runtime data
+models/*.gguf
+models/*.part
+venv/
+__pycache__/
+*.py[cod]
+data/*.db
+data/*.db-*
+logs/*.log
+memory_backup/*
+!memory_backup/.gitkeep
+tmp_audio/*
+generated_files/*
