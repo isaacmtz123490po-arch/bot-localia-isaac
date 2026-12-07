@@ -34,7 +34,11 @@ source venv/bin/activate
 python main.py
 ```
 
-En Telegram abre el bot, envíale `/start` y luego mensajes de texto. El bot debe permanecer ejecutándose en Termux; Android puede detener procesos en segundo plano según sus ajustes de batería.
+En Telegram abre el bot, envíale `/start` y luego mensajes de texto. Para pedirle una app o juego pequeño, usa `/project nombre idea`; por ejemplo: `/project nave Un juego de naves con controles táctiles para Android`. El bot genera un ZIP con los archivos y **no ejecuta automáticamente el código**. Revisa el contenido antes de abrirlo o correrlo.
+
+El generador es experimental: el modelo local Qwen 0.5B es pequeño y no equivale a CODEX/Codex; puede producir código incompleto o con errores, sobre todo en proyectos grandes. Conviene pedirle una función pequeña cada vez. El bot debe permanecer ejecutándose en Termux; Android puede detener procesos en segundo plano según sus ajustes de batería.
+
+La generación de proyectos se hace dentro de una carpeta aislada de salida (`generated_files/projects/`); no se permite escribir rutas fuera de ella ni ejecutar comandos arbitrarios generados por el modelo.
 
 ## Limitaciones actuales
 

@@ -18,6 +18,7 @@ from bot.decision_engine import DecisionEngine
 from bot.github_sync import GitHubSyncManager
 from bot.llm_engine import LocalLLMEngine
 from bot.voice_processor import VoiceProcessor
+from bot.project_builder import ProjectBuilder
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +41,7 @@ class TelegramBotApp:
         self.decision = decision
         self.voice = voice
         self.github_sync = github_sync
+        self.project_builder = ProjectBuilder(config["files"]["output_dir"])
         self.allowed_ids: List[int] = config.get("allowed_user_ids", [])
 
     def _is_authorized(self, user_id: int) -> bool:
@@ -63,6 +65,7 @@ class TelegramBotApp:
             "/learn <dato> - Enseñarme algo de forma permanente\n"
             "/memory - Ver lo que he aprendido\n"
             "/file <nombre.ext> <instrucción> - Crear y enviar un archivo\n"
+            "/project <nombre> <idea> - Crear una app/juego y enviarlo en ZIP\n"
             "/voice on|off - Activar o desactivar respuestas por nota de voz\n"
             "/sync - Respaldar memoria, historial, logs y BD en GitHub ahora\n"
             "/reset - Limpiar historial de conversación reciente"
@@ -144,6 +147,65 @@ class TelegramBotApp:
         instruction = " ".join(context.args[1:])
         prompt = self.decision.build_explicit_file_prompt(filename, instruction)
         await self._process_prompt(update, user_id, prompt, input_type="command_file", force_voice=False)
+
+    async def cmd_project(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        user_id = await self._register_user(update)
+        if not self._is_authorized(user_id):
+            return
+        if len(context.args) < 2:
+            await update.message.reply_text(
+                "Uso: /project <nombre> <qué quieres crear>\n"
+                "Ejemplo: /project nave Un juego de naves con controles táctiles para Android"
+            )
+            return
+
+        project_name = context.args[0]
+        idea = " ".join(context.args[1:]).strip()
+        project_prompt = (
+            "Crea un proyecto completo y pequeño según la idea del usuario. "
+            "Elige una app web HTML/CSS/JavaScript de un solo index.html para juegos o interfaces visuales; "
+            "si el usuario pide explícitamente una utilidad de terminal, crea un programa Python sencillo. "
+            "Devuelve solo archivos completos usando etiquetas exactas <file name=\"ruta/archivo.ext\">contenido</file>. "
+            "No uses bloques Markdown alrededor de las etiquetas, no pongas instrucciones de terminal ni ejecutes código. "
+            "Mantén las rutas relativas, usa como máximo 4 archivos y evita dependencias externas cuando sea posible. "
+            f"Nombre del proyecto: {project_name}. Idea solicitada: {idea}"
+        )
+        history = self.db.get_recent_messages(
+            user_id, limit=int(self.config["database"].get("max_history_messages", 20))
+        )
+        learned_facts = [item["fact"] for item in self.db.get_learnings(user_id)]
+        self.db.add_message(user_id, "user", f"/project {project_name} {idea}", input_type="command_project")
+        await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="upload_document")
+
+        try:
+            raw_reply = await asyncio.to_thread(
+                self.llm.generate_chat_response,
+                self.config["llm"]["system_prompt"],
+                history,
+                project_prompt,
+                learned_facts,
+            )
+            archive, files = await asyncio.to_thread(
+                self.project_builder.build, raw_reply, user_id, project_name
+            )
+        except Exception as exc:
+            logger.exception("No se pudo crear el proyecto para el usuario %s", user_id)
+            await update.message.reply_text(
+                "No pude armar el proyecto esta vez. El modelo local es pequeño y a veces no entrega "
+                "los archivos en el formato esperado; prueba con una idea más sencilla."
+            )
+            return
+
+        file_list = ", ".join(files)
+        reply = f"Proyecto listo: {archive.stem}. Incluye: {file_list}.\nNo ejecuté el código; revisa el ZIP antes de abrirlo."
+        self.db.add_message(user_id, "assistant", reply, input_type="text")
+        self.db.log_generated_file(user_id, archive.name, str(archive), archive.stat().st_size)
+        with archive.open("rb") as project_file:
+            await update.message.reply_document(
+                document=project_file,
+                filename=archive.name,
+                caption=reply[:900],
+            )
 
     async def handle_text(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         user_id = await self._register_user(update)
@@ -280,6 +342,7 @@ class TelegramBotApp:
         app.add_handler(CommandHandler("reset", self.cmd_reset))
         app.add_handler(CommandHandler("sync", self.cmd_sync))
         app.add_handler(CommandHandler("file", self.cmd_file))
+        app.add_handler(CommandHandler("project", self.cmd_project))
         app.add_handler(MessageHandler(filters.VOICE | filters.AUDIO, self.handle_voice))
         app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, self.handle_text))
 
