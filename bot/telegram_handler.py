@@ -60,7 +60,7 @@ class TelegramBotApp:
             return
 
         await update.message.reply_text(
-            "Bot local en Termux activo (100% offline/privado).\n\n"
+            "Soy tu asistente de programación en Termux. Puedo ayudarte con código, errores y proyectos pequeños.\n\n"
             "Comandos:\n"
             "/learn <dato> - Enseñarme algo de forma permanente\n"
             "/memory - Ver lo que he aprendido\n"

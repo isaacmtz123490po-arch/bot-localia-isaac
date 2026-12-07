@@ -1,6 +1,6 @@
 # Bot local para Telegram (Termux / Android)
 
-Bot personal de Telegram con generación local mediante modelos GGUF. El proyecto guarda historial y aprendizajes en SQLite local. La sincronización con GitHub viene desactivada para no publicar conversaciones por accidente.
+Asistente personal de programación para Telegram con generación local mediante modelos GGUF. Ayuda a escribir y explicar código, corregir errores y crear proyectos pequeños. El proyecto guarda historial y aprendizajes en SQLite local. La sincronización con GitHub viene desactivada para no publicar conversaciones por accidente.
 
 ## Instalación recomendada en Termux
 
